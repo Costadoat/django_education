@@ -32,7 +32,7 @@ npm install
 npm run dev                      # http://localhost:5173 (proxy vers Django : cookies/CSRF identiques à la prod)
 ```
 
-Tests : `python manage.py test api` (71 tests) et `npm test` (calculs des TP).
+Tests : `python manage.py test api` (71 tests).
 
 ## Mise en production
 
