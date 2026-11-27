@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Ressources de Sciences de l'Ingénieur et d'Informatique en CPGE : cours, TD, TP, systèmes et quiz." />
+    <link rel="icon" href="/img/favicon.ico" />
+    <!-- La police du menu est chargée en parallèle du CSS : pas de changement de police visible -->
+    <link rel="preload" href="/fonts/permanent-marker.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      window.MathJax = {
+        tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+        options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+      }
+    </script>
+    <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.js"></script>
+    <title>PTSI/PT Dorian</title>
+  </head>
+  <body>
+    <!-- Coquille affichée instantanément (avant le JavaScript) ; React la remplace par le vrai menu, à l'identique. -->
+    <div id="root">
+      <nav class="navbar fixed-top navbar-expand-lg navbar-light bg-light">
+        <div class="container">
+          <a class="navbar-brand" href="/"><img src="/img/LogoRenb.svg" alt="" height="42" width="42" /></a>
+          <a class="navbar-brand" href="/">PTSI-PT Lycée Dorian</a>
+          <button class="navbar-toggler" type="button" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+          <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+              <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+              <li class="nav-item dropdown"><a class="nav-link dropdown-toggle dropbtn" href="/si"> Sciences Ingénieur </a></li>
+              <li class="nav-item dropdown"><a class="nav-link dropdown-toggle dropbtn" href="/info"> Informatique </a></li>
+              <li class="nav-item"><a class="nav-link" href="/contact">Contact</a></li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </div>
+    <noscript><p class="container my-4">Ce site nécessite JavaScript.</p></noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

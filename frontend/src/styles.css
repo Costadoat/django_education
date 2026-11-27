@@ -1,0 +1,21 @@
+/* Compléments aux feuilles d'origine (voir src/legacy) : uniquement ce qui n'existait pas avant. */
+.chart-box { width: 100%; height: 360px; }
+.math-block { white-space: pre-wrap; }
+.sysml-frame { width: 100%; height: 80vh; border: 1px solid #dee2e6; }
+.slider-row { display: grid; grid-template-columns: 9rem 1fr 5rem; gap: .75rem; align-items: center; }
+.table-progression { font-size: .75rem; }
+.table-progression td, .table-progression th { vertical-align: top; }
+
+/* Police du menu, hébergée ici. `font-display: block` : au pire un court instant sans texte,
+   mais jamais une autre police visible qui « saute » au chargement. */
+@font-face {
+  font-family: 'Permanent Marker';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('/fonts/permanent-marker.woff2') format('woff2');
+}
+
+/* Votre feuille d'origine impose `h2 { color: #ccc }` (style de la page de connexion). Sur l'ancien site,
+   Bootstrap 4 puis 5.2 bêta rétablissaient la couleur du texte ; Bootstrap 5.2.3 seul ne le fait plus. */
+h2 { color: inherit; }

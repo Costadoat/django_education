@@ -1,82 +1,50 @@
-# Windows image file caches
-Thumbs.db
-ehthumbs.db
-.idea
-DC*.mp4
+# --- Secrets (ne JAMAIS publier) ---
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
 
-#Fichier à cacher
-*hide.mp4
-*hide.*
-youtube
-local_settings.py
-
-# Folder config file
-Desktop.ini
-
-#Dossier des sujets de DS en rédaction
-En_redaction
-
-# Recycle Bin used on file shares
-$RECYCLE.BIN/
-local_settings.py
-uploads/
-venv/
-migrations/
-__pycache__
-*Simscape/
-*experimental/
-
-# Windows Installer files
-*.cab
-*.msi
-*.msm
-*.msp
+# --- Copies de sauvegarde d’éditeur ---
 *~
-
-# Fichiers Latex
-*.aux
-*.log
-*.nav
-*.out
-*.snm
-*.synctex.gz
-*.toc
 *.bak
-Ressources
-ressources
-*_prive.py
-qrcode.svg
-qrcode.png
-Notes.txt
-
-# Windows shortcuts
-*.lnk
-
-# =========================
-# Operating System Files
-# =========================
-
-# OSX
-# =========================
-
+*.orig
+*.swp
 .DS_Store
-.AppleDouble
-.LSOverride
 
-# Thumbnails
-._*
+# --- Python ---
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+myenv/
+*.sqlite3
 
-# Files that might appear in the root of a volume
-.DocumentRevisions-V100
-.fseventsd
-.Spotlight-V100
-.TemporaryItems
-.Trashes
-.VolumeIcon.icns
+# --- Node / builds ---
+node_modules/
+dist/
 
-# Directories potentially created on remote AFP share
-.AppleDB
-.AppleDesktop
-Network Trash Folder
-Temporary Items
-.apdisk
+# --- Journaux ---
+*.log
+logs/
+
+# --- costadoat.fr ---
+backend/staticfiles/
+# Fichiers téléversés et PDF des comptes rendus (données, pas du code)
+media/
+private/
+backend/media/
+backend/private/
+
+# --- Autres fichiers sensibles (où qu’ils soient) ---
+**/config.php
+**/local_settings.py
+credentials*.json
+token*.json
+*.pem
+*.key
+*.ovpn
+# Sauvegardes de base de données
+*.sql.gz
+*.dump
+dump*.sql
