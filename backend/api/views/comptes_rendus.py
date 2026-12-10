@@ -188,8 +188,8 @@ class CorrectionView(APIView):
         if change:
             cr.note, cr.commentaire = nouvelle_note, nouveau_commentaire
             cr.corrige_par, cr.corrige_le = request.user, timezone.now()
-            if cr.note is not None or cr.commentaire:
-                cr.verrouille = True  # verrouillage automatique ; seul un enseignant peut le lever
+#            if cr.note is not None or cr.commentaire:
+#                cr.verrouille = True  # verrouillage automatique ; seul un enseignant peut le lever
             cr.save()
             if v['notifier'] and (cr.note is not None or cr.commentaire):
                 mails = notifier_correction(cr)
