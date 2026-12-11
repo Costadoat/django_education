@@ -1,4 +1,7 @@
 """Comptes rendus de TP : dépôt par groupe, consultation, correction (voir services/comptes_rendus.py)."""
+from collections import defaultdict
+from datetime import timedelta
+
 from django.http import FileResponse, Http404, HttpResponse
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -26,6 +29,11 @@ def _charger(request, pk):
     if not svc.peut_voir(request.user, cr):
         raise NotFound()
     return cr
+
+
+def debut_semaine(d):
+    """Lundi de la semaine de d."""
+    return d - timedelta(days=d.weekday())  # lundi=0
 
 
 class MesComptesRendusView(APIView):
@@ -64,6 +72,7 @@ class ListeEtDepotView(APIView):
             if p.get(cle, '').isdigit():
                 qs = qs.filter(**{champ: int(p[cle])})
         return Response([svc.en_dict(cr, request.user) for cr in qs[:500]])
+
 
     def post(self, request):
         etu = get_object_or_404(Etudiant, pk=request.user.pk)
@@ -241,3 +250,41 @@ class SystemeComptesRendusView(APIView):
     def get(self, request, pk):
         qs = svc.visibles_par(request.user, svc.requete_base().filter(ilot__systeme_id=pk)).order_by('-cree_le')
         return Response([svc.en_dict(cr, request.user) for cr in qs])
+
+
+class ManquantsView(APIView):
+    """GET /comptes-rendus/manquants/ — par semaine (lundi → vendredi, date limite le vendredi) :
+    les groupes de l'année qui n'ont déposé aucun compte rendu cette semaine-là.
+
+    Seules les semaines où au moins un groupe de l'année a déposé sont listées (les vacances
+    disparaissent d'elles-mêmes). La semaine courante est marquée `en_cours` jusqu'au vendredi inclus."""
+    permission_classes = [IsTeacher]
+
+    def get(self, request):
+        Groupe = CompteRendu._meta.get_field('groupe').related_model
+
+        deposes = defaultdict(set)  # (annee, lundi) -> ids des groupes ayant déposé
+        for groupe_id, annee, cree_le in CompteRendu.objects.values_list('groupe_id', 'groupe__annee', 'cree_le'):
+            deposes[(annee, debut_semaine(timezone.localdate(cree_le)))].add(groupe_id)
+
+        annees = {a for a, _ in deposes}
+        groupes = list(Groupe.objects.filter(annee__in=annees)
+                       .prefetch_related('etudiants__user').order_by('lettre'))
+
+        aujourd_hui = timezone.localdate()
+        resultat = []
+        for (annee, lundi), ids in deposes.items():
+            manquants = [g for g in groupes if g.annee == annee and g.id not in ids]
+            if not manquants:
+                continue
+            vendredi = lundi + timedelta(days=4)
+            resultat.append({
+                'annee': annee,
+                'debut': lundi.isoformat(),
+                'fin': vendredi.isoformat(),
+                'en_cours': lundi <= aujourd_hui <= vendredi,
+                'groupes': [{'id': g.id, 'lettre': g.lettre, 'membres': [str(e) for e in g.etudiants.all()]}
+                            for g in manquants],
+            })
+        resultat.sort(key=lambda r: r['debut'], reverse=True)  # plus récente en premier
+        return Response(resultat)

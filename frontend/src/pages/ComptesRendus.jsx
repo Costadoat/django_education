@@ -207,6 +207,43 @@ export function ComptesRendusSysteme({ systemeId }) {
   )
 }
 
+const jour = (iso) => new Date(iso + 'T00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+
+/** Groupes n'ayant déposé aucun compte rendu, par semaine (lundi → vendredi, date limite le vendredi). */
+function ComptesRendusManquants() {
+  const state = useApi('comptes-rendus/manquants/')
+  const [tout, setTout] = useState(false)
+  return (
+    <Async state={state}>
+      {(liste) => liste.length === 0 ? null : (
+        <div className="card card-body mb-4 border-warning">
+          <h2 className="h6 mb-2"><i className="fas fa-exclamation-triangle text-warning me-1" /> Comptes rendus non déposés</h2>
+          <ul className="list-unstyled mb-0">
+            {(tout ? liste : liste.slice(0, 4)).map((s) => (
+              <li key={`${s.annee}-${s.debut}`} className="mb-1">
+                <strong>Semaine du {jour(s.debut)} au {jour(s.fin)}</strong>{' '}
+                <span className="text-muted small">({s.annee})</span>
+                {s.en_cours && <span className="badge bg-info text-dark ms-1">en cours</span>} :{' '}
+                {s.groupes.map((g) => (
+                  <span key={g.id} className={'badge me-1 ' + (s.en_cours ? 'bg-light text-dark border' : 'bg-warning text-dark')}
+                        title={g.membres.join(', ')}>
+                    Groupe {g.lettre}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
+          {liste.length > 4 && (
+            <button type="button" className="btn btn-link btn-sm px-0 align-self-start" onClick={() => setTout(!tout)}>
+              {tout ? 'Réduire' : `Voir les ${liste.length - 4} semaines précédentes`}
+            </button>
+          )}
+        </div>
+      )}
+    </Async>
+  )
+}
+
 /** File de correction (enseignants). */
 export function CorrectionsListe() {
   const [filtre, setFiltre] = useState('0')
@@ -214,6 +251,7 @@ export function CorrectionsListe() {
   return (
     <>
       <PageTitle>Correction des comptes rendus</PageTitle>
+      <ComptesRendusManquants />
       <div className="btn-group mb-3" role="group" aria-label="Filtre">
         {[['0', 'À corriger'], ['1', 'Corrigés'], ['', 'Tous']].map(([v, l]) => (
           <button key={v} className={'btn btn-sm ' + (filtre === v ? 'btn-primary' : 'btn-outline-secondary')} onClick={() => setFiltre(v)}>{l}</button>
