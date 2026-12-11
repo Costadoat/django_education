@@ -213,7 +213,7 @@ const jour = (iso) => new Date(iso + 'T00:00').toLocaleDateString('fr-FR', { wee
 function ComptesRendusManquants() {
   const state = useApi('comptes-rendus/manquants/')
   const [tout, setTout] = useState(false)
-  // Par défaut : semaine en cours et semaine précédente (lundi d'il y a 7 jours et après)
+  // Par défaut : semaine en cours et semaine précédente (à partir du lundi d'il y a une semaine)
   const lundiPrecedent = new Date()
   lundiPrecedent.setDate(lundiPrecedent.getDate() - ((lundiPrecedent.getDay() + 6) % 7) - 7)
   const limite = lundiPrecedent.toLocaleDateString('sv-SE') // AAAA-MM-JJ, heure locale
@@ -224,30 +224,34 @@ function ComptesRendusManquants() {
         const recentes = liste.filter((s) => s.debut >= limite)
         const anciennes = liste.length - recentes.length
         return (
-        <div className="card card-body mb-4 border-warning">
-          <h2 className="h6 mb-2"><i className="fas fa-exclamation-triangle text-warning me-1" /> Comptes rendus non déposés</h2>
-          {recentes.length === 0 && !tout && <p className="small text-muted mb-0">Aucun manquant cette semaine ni la semaine dernière.</p>}
-          <ul className="list-unstyled mb-0">
-            {(tout ? liste : recentes).map((s) => (
-              <li key={`${s.annee}-${s.debut}`} className="mb-1">
-                <strong>Semaine du {jour(s.debut)} au {jour(s.fin)}</strong>{' '}
-                <span className="text-muted small">({s.annee})</span>
-                {s.en_cours && <span className="badge bg-info text-dark ms-1">en cours</span>} :{' '}
-                {s.groupes.map((g) => (
-                  <span key={g.id} className={'badge me-1 ' + (s.en_cours ? 'bg-light text-dark border' : 'bg-warning text-dark')}
-                        title={g.membres.join(', ')}>
-                    Groupe {g.lettre}
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
-          {anciennes > 0 && (
-            <button type="button" className="btn btn-link btn-sm px-0 align-self-start" onClick={() => setTout(!tout)}>
-              {tout ? 'Réduire' : `Voir les semaines plus anciennes (${anciennes})`}
-            </button>
-          )}
-        </div>
+          <div className="card card-body mb-4">
+            <h2 className="h6 mb-2">Dépôt des comptes rendus</h2>
+            <ul className="list-unstyled mb-0">
+              {(tout ? liste : recentes).map((s) => (
+                <li key={`${s.annee}-${s.debut}`} className="mb-1">
+                  <strong>Semaine du {jour(s.debut)} au {jour(s.fin)}</strong>
+                  {s.en_cours && <span className="badge bg-info text-dark ms-1">en cours</span>} :{' '}
+                  {s.groupes.length === 0 ? (
+                    <span className="text-success"><i className="fas fa-check me-1" />Tous les groupes ont déposé un compte rendu.</span>
+                  ) : (
+                    <>
+                      <span className="text-muted small me-1">pas de CR :</span>
+                      {s.groupes.map((g) => (
+                        <span key={g.id} className="badge bg-warning text-dark me-1" title={g.membres.join(', ')}>
+                          Groupe {g.lettre}
+                        </span>
+                      ))}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {anciennes > 0 && (
+              <button type="button" className="btn btn-link btn-sm px-0 align-self-start" onClick={() => setTout(!tout)}>
+                {tout ? 'Réduire' : `Voir les semaines plus anciennes (${anciennes})`}
+              </button>
+            )}
+          </div>
         )
       }}
     </Async>

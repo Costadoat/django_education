@@ -256,33 +256,36 @@ class ManquantsView(APIView):
     """GET /comptes-rendus/manquants/ — par semaine (lundi → vendredi, date limite le vendredi) :
     les groupes de l'année qui n'ont déposé aucun compte rendu cette semaine-là.
 
-    Sont listées la semaine en cours (toujours) et les semaines passées où au moins un groupe de
-    l'année a déposé (les vacances disparaissent d'elles-mêmes). La semaine courante est marquée
-    `en_cours` jusqu'au vendredi inclus."""
+    Les groupes sont comparés par LETTRE (et non par identifiant) : si un groupe a été recomposé
+    en cours d'année, l'ancien et le nouveau « B » comptent comme un seul groupe B.
+    Sont listées la semaine en cours (toujours) et les semaines passées où au moins un groupe
+    a déposé (les vacances disparaissent d'elles-mêmes). `groupes` est vide si tout le monde a déposé."""
     permission_classes = [IsTeacher]
 
     def get(self, request):
         Groupe = CompteRendu._meta.get_field('groupe').related_model
 
-        deposes = defaultdict(set)  # (annee, lundi) -> ids des groupes ayant déposé
-        for groupe_id, annee, cree_le in CompteRendu.objects.values_list('groupe_id', 'groupe__annee', 'cree_le'):
-            deposes[(annee, debut_semaine(timezone.localdate(cree_le)))].add(groupe_id)
+        deposes = defaultdict(set)  # (annee, lundi) -> lettres des groupes ayant déposé
+        for lettre, annee, cree_le in CompteRendu.objects.values_list('groupe__lettre', 'groupe__annee', 'cree_le'):
+            deposes[(annee, debut_semaine(timezone.localdate(cree_le)))].add(lettre)
 
-        # La semaine en cours apparaît toujours (année la plus récente), même si personne n'a encore déposé
+        # Semaine en cours toujours présente, pour l'année du dernier CR déposé (à défaut, du dernier groupe créé)
         aujourd_hui = timezone.localdate()
-        annee_courante = Groupe.objects.order_by('-annee').values_list('annee', flat=True).first()
+        annee_courante = (CompteRendu.objects.order_by('-cree_le').values_list('groupe__annee', flat=True).first()
+                          or Groupe.objects.order_by('-id').values_list('annee', flat=True).first())
         if annee_courante is not None:
             deposes[(annee_courante, debut_semaine(aujourd_hui))]  # crée l'entrée vide si besoin
 
-        annees = {a for a, _ in deposes}
-        groupes = list(Groupe.objects.filter(annee__in=annees)
-                       .prefetch_related('etudiants__user').order_by('lettre'))
+        # Une entrée par lettre et par année : la composition la plus récente du groupe
+        par_lettre = {}  # (annee, lettre) -> groupe
+        for g in (Groupe.objects.filter(annee__in={a for a, _ in deposes})
+                  .prefetch_related('etudiants__user').order_by('id')):
+            par_lettre[(g.annee, g.lettre)] = g  # le dernier créé l'emporte
 
         resultat = []
-        for (annee, lundi), ids in deposes.items():
-            manquants = [g for g in groupes if g.annee == annee and g.id not in ids]
-            if not manquants:
-                continue
+        for (annee, lundi), lettres in deposes.items():
+            manquants = sorted((g for (a, l), g in par_lettre.items() if a == annee and l not in lettres),
+                               key=lambda g: g.lettre)
             vendredi = lundi + timedelta(days=4)
             resultat.append({
                 'annee': annee,
