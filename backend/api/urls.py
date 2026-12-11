@@ -68,6 +68,7 @@ urlpatterns = [
     # Comptes rendus de TP
     path('comptes-rendus/', comptes_rendus.ListeEtDepotView.as_view()),
     path('comptes-rendus/mes/', comptes_rendus.MesComptesRendusView.as_view()),
+    path('comptes-rendus/manquants/', comptes_rendus.ManquantsView.as_view()),
     path('comptes-rendus/<int:pk>/', comptes_rendus.DetailView.as_view()),
     path('comptes-rendus/<int:pk>/fichier/', comptes_rendus.FichierView.as_view()),
     path('comptes-rendus/<int:pk>/correction/', comptes_rendus.CorrectionView.as_view()),
