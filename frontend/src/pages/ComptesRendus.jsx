@@ -213,13 +213,22 @@ const jour = (iso) => new Date(iso + 'T00:00').toLocaleDateString('fr-FR', { wee
 function ComptesRendusManquants() {
   const state = useApi('comptes-rendus/manquants/')
   const [tout, setTout] = useState(false)
+  // Par défaut : semaine en cours et semaine précédente (lundi d'il y a 7 jours et après)
+  const lundiPrecedent = new Date()
+  lundiPrecedent.setDate(lundiPrecedent.getDate() - ((lundiPrecedent.getDay() + 6) % 7) - 7)
+  const limite = lundiPrecedent.toLocaleDateString('sv-SE') // AAAA-MM-JJ, heure locale
   return (
     <Async state={state}>
-      {(liste) => liste.length === 0 ? null : (
+      {(liste) => {
+        if (liste.length === 0) return null
+        const recentes = liste.filter((s) => s.debut >= limite)
+        const anciennes = liste.length - recentes.length
+        return (
         <div className="card card-body mb-4 border-warning">
           <h2 className="h6 mb-2"><i className="fas fa-exclamation-triangle text-warning me-1" /> Comptes rendus non déposés</h2>
+          {recentes.length === 0 && !tout && <p className="small text-muted mb-0">Aucun manquant cette semaine ni la semaine dernière.</p>}
           <ul className="list-unstyled mb-0">
-            {(tout ? liste : liste.slice(0, 4)).map((s) => (
+            {(tout ? liste : recentes).map((s) => (
               <li key={`${s.annee}-${s.debut}`} className="mb-1">
                 <strong>Semaine du {jour(s.debut)} au {jour(s.fin)}</strong>{' '}
                 <span className="text-muted small">({s.annee})</span>
@@ -233,13 +242,14 @@ function ComptesRendusManquants() {
               </li>
             ))}
           </ul>
-          {liste.length > 4 && (
+          {anciennes > 0 && (
             <button type="button" className="btn btn-link btn-sm px-0 align-self-start" onClick={() => setTout(!tout)}>
-              {tout ? 'Réduire' : `Voir les ${liste.length - 4} semaines précédentes`}
+              {tout ? 'Réduire' : `Voir les semaines plus anciennes (${anciennes})`}
             </button>
           )}
         </div>
-      )}
+        )
+      }}
     </Async>
   )
 }

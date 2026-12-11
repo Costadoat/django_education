@@ -256,8 +256,9 @@ class ManquantsView(APIView):
     """GET /comptes-rendus/manquants/ — par semaine (lundi → vendredi, date limite le vendredi) :
     les groupes de l'année qui n'ont déposé aucun compte rendu cette semaine-là.
 
-    Seules les semaines où au moins un groupe de l'année a déposé sont listées (les vacances
-    disparaissent d'elles-mêmes). La semaine courante est marquée `en_cours` jusqu'au vendredi inclus."""
+    Sont listées la semaine en cours (toujours) et les semaines passées où au moins un groupe de
+    l'année a déposé (les vacances disparaissent d'elles-mêmes). La semaine courante est marquée
+    `en_cours` jusqu'au vendredi inclus."""
     permission_classes = [IsTeacher]
 
     def get(self, request):
@@ -267,11 +268,16 @@ class ManquantsView(APIView):
         for groupe_id, annee, cree_le in CompteRendu.objects.values_list('groupe_id', 'groupe__annee', 'cree_le'):
             deposes[(annee, debut_semaine(timezone.localdate(cree_le)))].add(groupe_id)
 
+        # La semaine en cours apparaît toujours (année la plus récente), même si personne n'a encore déposé
+        aujourd_hui = timezone.localdate()
+        annee_courante = Groupe.objects.order_by('-annee').values_list('annee', flat=True).first()
+        if annee_courante is not None:
+            deposes[(annee_courante, debut_semaine(aujourd_hui))]  # crée l'entrée vide si besoin
+
         annees = {a for a, _ in deposes}
         groupes = list(Groupe.objects.filter(annee__in=annees)
                        .prefetch_related('etudiants__user').order_by('lettre'))
 
-        aujourd_hui = timezone.localdate()
         resultat = []
         for (annee, lundi), ids in deposes.items():
             manquants = [g for g in groupes if g.annee == annee and g.id not in ids]
