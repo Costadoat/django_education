@@ -259,8 +259,12 @@ function ComptesRendusManquants() {
 }
 
 /** File de correction (enseignants). */
+const cleGroupe = (g) => `${g.lettre}|${g.annee}`
+
 export function CorrectionsListe() {
   const [filtre, setFiltre] = useState('0')
+  const [groupe, setGroupe] = useState('')
+  const [systeme, setSysteme] = useState('')
   const state = useApi('comptes-rendus/', { corrige: filtre })
   return (
     <>
@@ -272,7 +276,38 @@ export function CorrectionsListe() {
         ))}
       </div>
       <Async state={state}>
-        {(liste) => liste.length === 0 ? <p className="text-muted">Aucun compte rendu.</p> : (
+        {(tous) => {
+          // Options des menus construites à partir des CR chargés
+          const groupes = [...new Map(tous.map((cr) => [cleGroupe(cr.groupe), cr.groupe])).entries()]
+            .sort(([, a], [, b]) => String(b.annee).localeCompare(String(a.annee)) || a.lettre.localeCompare(b.lettre, 'fr'))
+          const systemes = [...new Map(tous.map((cr) => [String(cr.ilot.systeme_id), cr.ilot.systeme_nom])).entries()]
+            .sort(([, a], [, b]) => a.localeCompare(b, 'fr'))
+          const liste = tous.filter((cr) =>
+            (!groupe || cleGroupe(cr.groupe) === groupe) && (!systeme || String(cr.ilot.systeme_id) === systeme))
+          return (
+            <>
+              <div className="row g-2 mb-3 align-items-end">
+                <div className="col-sm-4 col-md-3">
+                  <label className="form-label small mb-1" htmlFor="filtre-groupe">Groupe</label>
+                  <select id="filtre-groupe" className="form-select form-select-sm" value={groupe} onChange={(e) => setGroupe(e.target.value)}>
+                    <option value="">Tous les groupes</option>
+                    {groupes.map(([cle, g]) => <option key={cle} value={cle}>Groupe {g.lettre} ({g.annee})</option>)}
+                  </select>
+                </div>
+                <div className="col-sm-5 col-md-4">
+                  <label className="form-label small mb-1" htmlFor="filtre-systeme">Système</label>
+                  <select id="filtre-systeme" className="form-select form-select-sm" value={systeme} onChange={(e) => setSysteme(e.target.value)}>
+                    <option value="">Tous les systèmes</option>
+                    {systemes.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
+                  </select>
+                </div>
+                {(groupe || systeme) && (
+                  <div className="col-auto">
+                    <button type="button" className="btn btn-sm btn-link" onClick={() => { setGroupe(''); setSysteme('') }}>Réinitialiser</button>
+                  </div>
+                )}
+              </div>
+              {liste.length === 0 ? <p className="text-muted">Aucun compte rendu.</p> : (
           grouperParTp(liste, (cr) => cr.ilot).map((t) => {
             const aCorriger = t.elements.filter((cr) => cr.note === null && !cr.commentaire).length
             const tries = [...t.elements].sort((a, b) =>
@@ -302,7 +337,10 @@ export function CorrectionsListe() {
               </section>
             )
           })
-        )}
+              )}
+            </>
+          )
+        }}
       </Async>
     </>
   )
